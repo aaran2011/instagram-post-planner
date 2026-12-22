@@ -48,6 +48,23 @@ export async function POST(req: NextRequest) {
   if (!acc) return json({ error: "No planner account with that email" }, 404);
 
   const ref = String(body?.ref || "").slice(0, 200);
+  if (!ref) return badRequest("Missing ref");
+
+  // The owner deleted the video from their folder → take it off the calendar
+  // (only while it is still waiting; a published post is left alone).
+  if (body?.action === "cancel") {
+    const removed = await updateAccount(acc.uid, (db) => {
+      const media = db.media.find((m) => m.originalName === ref);
+      if (!media) return false;
+      const waiting = db.posts.filter((p) => p.mediaId === media.id && p.status === "scheduled");
+      if (!waiting.length) return false;
+      db.posts = db.posts.filter((p) => !waiting.includes(p));
+      if (!db.posts.some((p) => p.mediaIds.includes(media.id))) db.media = db.media.filter((m) => m !== media);
+      return true;
+    });
+    return json({ ok: true, removed: Boolean(removed) });
+  }
+
   const fileUrl = String(body?.fileUrl || "");
   if (!ref) return badRequest("Missing ref");
   if (!/^https:\/\//i.test(fileUrl)) return badRequest("Missing fileUrl");
