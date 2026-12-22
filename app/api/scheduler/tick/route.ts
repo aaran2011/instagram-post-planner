@@ -9,11 +9,15 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 // Publishes any due posts across ALL accounts (each via its own Instagram
-// connection). Auth: a logged-in session OR ?key=SCHEDULER_KEY (external cron).
+// connection). Auth: a logged-in session, ?key=SCHEDULER_KEY (external cron),
+// or Vercel Cron's CRON_SECRET bearer (see vercel.json).
 async function run(req: NextRequest) {
   const key = new URL(req.url).searchParams.get("key");
   const cronKey = process.env.SCHEDULER_KEY;
-  const authed = Boolean(getSession()) || (cronKey && key === cronKey);
+  // Vercel's own cron sends "Authorization: Bearer <CRON_SECRET>".
+  const cronSecret = process.env.CRON_SECRET;
+  const vercelCron = Boolean(cronSecret) && req.headers.get("authorization") === `Bearer ${cronSecret}`;
+  const authed = Boolean(getSession()) || (cronKey && key === cronKey) || vercelCron;
   if (!authed) return unauthorized();
 
   const outcomes = await processAllDue();

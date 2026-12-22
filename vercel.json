@@ -1,0 +1,8 @@
+{
+  "crons": [
+    { "path": "/api/scheduler/tick", "schedule": "0 1 * * *" },
+    { "path": "/api/scheduler/tick", "schedule": "30 1 * * *" },
+    { "path": "/api/scheduler/tick", "schedule": "0 2 * * *" },
+    { "path": "/api/scheduler/tick", "schedule": "0 3 * * *" }
+  ]
+}
