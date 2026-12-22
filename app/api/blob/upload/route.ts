@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { getSession } from "@/lib/session";
+import { autopostKeyOk } from "@/lib/autopost";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +13,11 @@ export async function POST(req: NextRequest) {
     const jsonResponse = await handleUpload({
       body,
       request: req,
-      onBeforeGenerateToken: async () => {
-        if (!getSession()) throw new Error("Unauthorized");
+      onBeforeGenerateToken: async (_pathname, clientPayload) => {
+        // A signed-in browser, or the owner's video maker sending its key.
+        let machineKey: string | null = null;
+        try { machineKey = clientPayload ? JSON.parse(clientPayload)?.autopostKey ?? null : null; } catch {}
+        if (!getSession() && !autopostKeyOk(machineKey)) throw new Error("Unauthorized");
         return {
           allowedContentTypes: [
             "image/jpeg",
