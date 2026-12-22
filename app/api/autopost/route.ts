@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
       const waiting = db.posts.filter((p) => p.mediaId === media.id && p.status === "scheduled");
       if (!waiting.length) return false;
       db.posts = db.posts.filter((p) => !waiting.includes(p));
-      if (!db.posts.some((p) => p.mediaIds.includes(media.id))) db.media = db.media.filter((m) => m !== media);
+      if (!db.posts.some((p) => p.mediaId === media.id || (p.mediaIds ?? []).includes(media.id))) db.media = db.media.filter((m) => m !== media);
       return true;
     });
     return json({ ok: true, removed: Boolean(removed) });
